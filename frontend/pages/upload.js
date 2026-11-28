@@ -31,7 +31,7 @@ function selectFile(f) {
     ? `${f.name} · ${(f.size / 1024).toFixed(0)} KB`
     : "ยังไม่ได้เลือกไฟล์";
   $("datasetName").value = f ? f.name.replace(/\.csv$/i, "").slice(0, 120) : "";
-  $("validateFile").disabled = !f;
+  $("validateFile").disabled = !f;  //ท่ามีไฟล์นี้แล้ว
   $("uploadPreview").hidden = true;
   $("duplicateConsent").hidden = true;
   $("allowDuplicate").checked = false;

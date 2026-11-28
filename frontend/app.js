@@ -24,7 +24,7 @@ let dataset = "",
   listRequest = 0,
   detailRequest = 0;
 // ส่งคำขอ HTTP อ่าน JSON และเปลี่ยนข้อผิดพลาดจากหลังบ้านเป็น Error
-async function api(path, options) {
+async function api(path, options) {อ
   const r = await fetch(path, options);
   const d = await r.json();
   if (!r.ok) throw Error(d.error || "เชื่อมต่อไม่สำเร็จ");

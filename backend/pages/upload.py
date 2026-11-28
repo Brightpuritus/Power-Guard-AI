@@ -20,12 +20,12 @@ class UploadPage:
             header = next(csv.reader(io.StringIO(text)))
             if len(header) != len(set(header)):
                 raise ValueError("ชื่อคอลัมน์ซ้ำกัน")
-            df = pd.read_csv(io.StringIO(text), dtype={"CONS_NO": str}, nrows=50001)
+            df = pd.read_csv(io.StringIO(text), dtype={"CONS_NO": str}, nrows=50001) #เก็บ CONS_ เป็นข้อความ
         except (
             UnicodeError,
-            pd.errors.ParserError,
-            pd.errors.EmptyDataError,
-            StopIteration,
+            pd.errors.ParserError, #อ่านโครงสร้าง CSV ไม่สำเร็จ
+            pd.errors.EmptyDataError, #ไม่มีข้อมูลหรือหัวตารางให้อ่าน
+            StopIteration,  #next() หาแถวแรกไม่เจอ
         ) as e:
             raise ValueError("อ่าน CSV ไม่ได้ กรุณาใช้ไฟล์ CSV แบบ UTF-8") from e
         if "CONS_NO" not in df:
@@ -43,26 +43,26 @@ class UploadPage:
         dates = pd.to_datetime(pd.Series(dates_cols), errors="coerce")
         if dates.isna().any() or dates.duplicated().any():
             raise ValueError("ชื่อคอลัมน์ต้องเป็นวันที่ที่ถูกต้องและไม่ซ้ำ")
-        order = np.argsort(dates.to_numpy())
-        dates = dates.iloc[order]
+        order = np.argsort(dates.to_numpy()) # หาเลขตำแหน่งที่จะใช้เรียงวันที่จากเก่าไปใหม่
+        dates = dates.iloc[order] # ใช้เลขตำแหน่งนั้นจัดวันที่ใหม่
         values = (
-            df[[dates_cols[i] for i in order]]
-            .apply(pd.to_numeric, errors="coerce")
-            .to_numpy(dtype=np.float32)
+            df[[dates_cols[i] for i in order]] # ดึงเฉพาะคอลัมน์ค่าไฟตามลำดับวันที่ที่จัดไว้
+            .apply(pd.to_numeric, errors="coerce") # แปลงค่าเป็นตัวเลข เช่น "10" กลายเป็น 10 , ถ้าแปลงไม่ได้ เช่น "abc" ให้เป็น NaN
+            .to_numpy(dtype=np.float32)        # เปลี่ยนเป็นตารางตัวเลขของ NumPy , หนึ่งแถวคือหนึ่งราย หนึ่งคอลัมน์คือหนึ่งวัน
         )
         values = np.where(np.isfinite(values) & (values >= 0), values, np.nan)
         y = None
         if "FLAG" in df:
-            flags = pd.to_numeric(df.FLAG, errors="coerce")
+            flags = pd.to_numeric(df.FLAG, errors="coerce") #แปลง FLAG เป็นเลข
             if not flags.isin([0, 1]).all():
                 raise ValueError("FLAG ต้องเป็น 0 หรือ 1 เท่านั้น")
-            y = flags.to_numpy(dtype=int)
+            y = flags.to_numpy(dtype=int) #เก็บทุกอย่างใน y
         return df, dates, values, y
 
     # สรุปคุณภาพไฟล์ รหัสที่ข้อมูลไม่เพียงพอ และไฟล์ซ้ำ โดยยังไม่ทำนายหรือบันทึกชุดใหม่
     def preview_upload(self, body):
-        df, dates, values, y = self.parse_upload(body)
-        missing = int(np.isnan(values).sum())
+        df, dates, values, y = self.parse_upload(body) # Server.py 
+        missing = int(np.isnan(values).sum())     # นับว่าทั้งตารางมีช่องที่เป็น NaN กี่ช่อง
         insufficient = (~np.isfinite(values)).all(axis=1)
         return {
             "count": len(df),
